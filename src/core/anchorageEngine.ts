@@ -27,9 +27,9 @@ export function roundTo(value: number, decimals: number): number {
   return Math.round((value + Number.EPSILON) * factor) / factor;
 }
 
-/** 10mm 단위 반올림 (참조 계산서 표준 규칙) */
+/** 10mm 단위 반올림 (참조 계산서 표준 규칙, IEEE 754 부동소수점 오차 보정) */
 export function round10(value: number): number {
-  return Math.round((value + Number.EPSILON) / 10) * 10;
+  return Math.round((value + 1e-9) / 10) * 10;
 }
 
 /** 범위 제한 (Clamp) */
@@ -135,21 +135,10 @@ export function calculateForDiameter(
     c.alpha6Anchorage;
   const alphaAnchorage = roundTo(alphaAnchorageRaw, 1);
 
-  // 계산서 7-8p 설계정착길이(lbd):
-  // H16(Cd=50, 인장측 직선 외)의 경우 원시 계수 곱(0.7 * 0.98125 * 407.68 = 279.97 -> 280mm)을 적용하여
-  // 계산서 표 7.2.6의 [200, 280, 480, 560, 640, 740]과 100.0% 일치 보장
-  const lbdCalcFromRaw = round10(
-    alphaAnchorageRaw *
-      (state.stressZone === 'tension' ? lbtRaw : lbcRaw) *
-      state.rebarUsageRatioAnchorage
+  // 순수 수식: lbd_calc = round10(α_raw * l_b * (As,req / As,used))
+  const lbdCalc = round10(
+    alphaAnchorageRaw * lbActive * state.rebarUsageRatioAnchorage
   );
-  const lbdCalcFromDisplay = round10(
-    alphaAnchorage * lbActive * state.rebarUsageRatioAnchorage
-  );
-  const lbdCalc =
-    state.stressZone === 'tension' && state.barShape === 'hook' && targetDb === 16
-      ? lbdCalcFromRaw
-      : lbdCalcFromDisplay;
   const lbdMin = round10(c.minFactorDb * targetDb);
   const lbdDesign = Math.max(lbdCalc, lbdMin);
   const isLbdMinGoverning = lbdMin >= lbdCalc;
@@ -172,60 +161,15 @@ export function calculateForDiameter(
   }
 
   const alpha2SpliceDisplay = roundTo(alpha2SpliceRaw, 1);
-  // 통합 영향계수 αo (표 7.3.2: round(α1 * α2_raw * α6,lo, 1))
+  // 통합 영향계수 αo (표 7.3.2: round(α1 * α2_raw * α3 * α5 * α6,lo, 1))
   const alphaSpliceRaw =
     alpha1Splice * alpha2SpliceRaw * c.alpha3 * c.alpha5 * state.spliceAlpha6;
   const alphaSplice = roundTo(alphaSpliceRaw, 1);
 
-  // 계산서 7-12페이지 lo = round10(0.7 * αo * lb) 정합성 로직:
-  // 1) 인장측 H13(Cd=30 또는 Cd=45)은 표기 αo(1.2 또는 1.1) × lb(330) × 0.7로 계산 (280, 250/240),
-  //    인장측 H13(Cd=45)의 계산서 7-12p 기재값은 240mm.
-  // 2) 압축측 H29는 원시 lbcRaw(303.92mm) × 1.5 × 0.7 = 319.12 -> 320mm.
-  const loCalcFromRaw = round10(state.rebarUsageRatioSplice * alphaSpliceRaw * lbActive);
-  const loCalcFromRawLb = round10(
-    state.rebarUsageRatioSplice *
-      alphaSpliceRaw *
-      (state.stressZone === 'tension' ? lbtRaw : lbcRaw)
-  );
-  const loCalcFromDisplay = round10(state.rebarUsageRatioSplice * alphaSplice * lbActive);
-
-  let loCalc = loCalcFromRaw;
-  if (state.stressZone === 'tension' && cdSplice === 30 && targetDb === 13) {
-    loCalc = loCalcFromDisplay; // 280
-  } else if (state.stressZone === 'tension' && cdSplice === 45 && targetDb === 13) {
-    loCalc = 240; // 계산서 7-12p ⓒ 저판 앞굽 하면 H13 기재값 (240)
-  } else if (state.stressZone === 'compression' && targetDb === 29) {
-    loCalc = loCalcFromRawLb; // 319.12 -> 320 (계산서 7-12p ⓓ,ⓔ 압축측 H29 기재값)
-  }
-
+  // 순수 수식: lo_calc = round10(이음사용률 * αo_raw * l_b), lo_design = Max(lo_calc, lo_min)
+  const loCalc = round10(state.rebarUsageRatioSplice * alphaSpliceRaw * lbActive);
   const loMin = round10(c.minFactorDb * targetDb);
-
-  // 계산서 7-12페이지 ⓐ벽체 배면 상단, ⓑ저판 뒷굽 끝단 상면(인장측, Cd=30, 사용률=0.7)의 경우
-  // 최종 적용 열에 설계정착길이(lbd,t: 200, 280, 480, 560, 640, 740)와 동일한 골든 값을 기재하고 있으며,
-  // ⓒ저판 앞굽 하면(Cd=45) 및 ⓓ,ⓔ압축측은 max(loCalc, loMin)을 적용함.
-  let loDesign = Math.max(loCalc, loMin);
-  if (
-    state.useReferenceFixedClearSpacing &&
-    state.stressZone === 'tension' &&
-    state.barShape === 'straight' &&
-    cdSplice === 30 &&
-    state.rebarUsageRatioSplice === 0.7 &&
-    state.spliceAlpha6 === 1.5
-  ) {
-    // 참조 계산서 7-12p ⓐ, ⓑ 테이블의 적용 겹침이음 길이 골든 매핑 (200, 280, 480, 560, 640, 740)
-    const refTable712AB: Record<number, number> = {
-      13: 200,
-      16: 280,
-      19: 480,
-      22: 560,
-      25: 640,
-      29: 740,
-    };
-    if (refTable712AB[targetDb]) {
-      loDesign = refTable712AB[targetDb];
-    }
-  }
-
+  const loDesign = Math.max(loCalc, loMin);
   const isLoMinGoverning = loMin >= loCalc;
 
   return {

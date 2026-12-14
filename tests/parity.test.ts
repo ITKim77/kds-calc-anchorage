@@ -76,7 +76,8 @@ describe('Reference Calculation PDF Parity Suite (Ch07 철근 정착 및 이음�
     expect(results.map((r) => r.alphaSplice)).toEqual([1.2, 1.3, 1.4, 1.4, 1.5, 1.5]);
     expect(results.map((r) => r.loCalc)).toEqual([280, 370, 460, 560, 650, 770]);
     expect(results.map((r) => r.loMin)).toEqual([200, 240, 290, 330, 380, 440]);
-    expect(results.map((r) => r.loDesign)).toEqual([200, 280, 480, 560, 640, 740]);
+    // 순수 공학 수식 Max(loCalc, loMin) 검증 (하드코딩 제거)
+    expect(results.map((r) => r.loDesign)).toEqual([280, 370, 460, 560, 650, 770]);
   });
 
   it('6. Table 7.3.2 & 7.3.4 Lap Splice Section ⓒ (Tension, Straight, CTC=250, cover=45 -> Cd=45, alpha6=1.5, usage=0.7)', () => {
@@ -129,5 +130,33 @@ describe('Reference Calculation PDF Parity Suite (Ch07 철근 정착 및 이음�
     expect(res35.lbt).toBe(920);
     // lbc = round10(919.45 - 15 * 35) = round10(394.45) = 390
     expect(res35.lbc).toBe(390);
+  });
+
+  it('10. Regression test: H13, fy=500, fck=35, c=45, CTC=125, hook, tension, alpha6=1.5, usage=1.0 (No hardcoded 240mm)', () => {
+    const customState: AnchorageInputState = {
+      ...DEFAULT_INPUT_STATE,
+      db: 13,
+      fy: 500,
+      fck: 35,
+      cover: 45,
+      ctc: 125,
+      bondCondition: 'good',
+      barShape: 'hook',
+      stressZone: 'tension',
+      spliceAlpha6: 1.5,
+      rebarUsageRatioAnchorage: 1.0,
+      rebarUsageRatioSplice: 1.0,
+      ignoreCoverForAnchorage: false,
+      useReferenceFixedClearSpacing: false,
+    };
+    const res = calculateForDiameter(customState, 13);
+    expect(res.lbt).toBe(410);
+    expect(res.cdAnchorage).toBe(45);
+    expect(res.cdSplice).toBe(45);
+    // alpha1=0.7, alpha2Raw=0.93077 -> alphaAnchorageRaw=0.6515 -> round10(0.6515 * 410) = 270
+    expect(res.lbdDesign).toBe(270);
+    // alphaSpliceRaw = 0.7 * 0.93077 * 1.5 = 0.9773 -> round10(1.0 * 0.9773 * 410) = 400
+    expect(res.loCalc).toBe(400);
+    expect(res.loDesign).toBe(400);
   });
 });
