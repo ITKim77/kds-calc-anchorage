@@ -153,13 +153,14 @@ export const App: React.FC = () => {
                       </div>
                     </div>
                     <div className="text-sm text-slate-600 pt-3 border-t border-blue-200/60">
-                      기본 <SemanticValue source="computed" value={currentResult.lbActive} unit="mm" />{' '}
+                      기본 <SemanticValue source="computed" value={currentResult.lbActiveRaw.toFixed(1)} unit="mm" />{' '}
                       × 계수{' '}
                       <SemanticValue
                         source="computed"
-                        value={currentResult.alphaAnchorage.toFixed(1)}
+                        value={currentResult.alphaAnchorageRaw.toFixed(3)}
                       />{' '}
-                      (최소 <SemanticValue source="computed" value={currentResult.lbdMin} unit="mm" />)
+                      = <SemanticValue source="computed" value={currentResult.lbdCalcRaw.toFixed(1)} unit="mm" />{' '}
+                      (최소 <SemanticValue source="computed" value={currentResult.lbdMinRaw.toFixed(1)} unit="mm" />)
                     </div>
                   </div>
 
@@ -182,13 +183,14 @@ export const App: React.FC = () => {
                       </div>
                     </div>
                     <div className="text-sm text-slate-600 pt-3 border-t border-blue-200/60">
-                      계산 <SemanticValue source="computed" value={currentResult.loCalc} unit="mm" /> /
-                      계수{' '}
+                      기본 <SemanticValue source="computed" value={currentResult.lbActiveRaw.toFixed(1)} unit="mm" />{' '}
+                      × 계수{' '}
                       <SemanticValue
                         source="computed"
-                        value={currentResult.alphaSplice.toFixed(1)}
+                        value={currentResult.alphaSpliceRaw.toFixed(3)}
                       />{' '}
-                      (최소 <SemanticValue source="computed" value={currentResult.loMin} unit="mm" />)
+                      = <SemanticValue source="computed" value={currentResult.loCalcRaw.toFixed(1)} unit="mm" />{' '}
+                      (최소 <SemanticValue source="computed" value={currentResult.loMinRaw.toFixed(1)} unit="mm" />)
                     </div>
                   </div>
                 </div>

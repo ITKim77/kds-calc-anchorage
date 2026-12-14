@@ -9,10 +9,9 @@ export interface EasyExplainerCardsProps {
 }
 
 /**
- * 참조 계산서(Ch07 철근 정착 및 이음길이)의 흐름과 100% 동일한 5단계 계산 과정 컴포넌트
- * - 순간격 a = 철근간격(CTC) - 철근직경(d_b) 로 정확히 계산
- * - 간격계수 C_d = Min[a / 2, c] 는 정착과 이음 구분 없이 단일 값으로 표시
- * - 1. 기본정착길이(l_b) -> 2. 철근영향계수(α) -> 3. 철근사용률 -> 4. 최소정착길이(l_bd,min) -> 5. 설계정착길이(l_bd) 및 겹이음길이(l_o) 결정
+ * 참조 계산서(Ch07 철근 정착 및 이음길이)의 5단계 수식 흐름 컴포넌트
+ * 원칙: 모든 중간값(f_bd, l_b, C_d, α, l_calc, l_min)은 원시값 그대로 연산·표시하며,
+ *       오직 최종 단계(5단계)의 설계정착길이(l_bd)와 설계겹이음길이(l_o)만 10mm 단위 반올림 처리한다.
  */
 export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
   state,
@@ -26,18 +25,17 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
   const exactHalfA = roundTo(exactClearSpacingA / 2, 1);
   const unifiedCd = roundTo(Math.min(exactHalfA, state.cover), 1);
 
-  // 최소정착길이 비교 항목 (계산서 7.2.5절 및 7.3.4절)
+  // 최소정착길이 비교 항목 (원시값 기준)
   const minAnchorageFactorLb = isTension
-    ? roundTo(0.3 * result.lbt, 1)
-    : roundTo(0.6 * result.lbc, 1);
-  const minSpliceFactorLb = roundTo(0.3 * state.spliceAlpha6 * result.lbActive, 1);
-  const rawFifteenDb = 15 * state.db;
+    ? roundTo(0.3 * result.lbtRaw, 1)
+    : roundTo(0.6 * result.lbcRaw, 1);
+  const minSpliceFactorLb = roundTo(0.3 * state.spliceAlpha6 * result.lbActiveRaw, 1);
 
   return (
     <div className="bg-white border-2 border-slate-200 rounded-2xl shadow-sm p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
         <h3 className="text-base font-bold text-slate-900">
-          단계별 계산 과정 (참조 계산서 수식 흐름)
+          단계별 계산 과정 (중간값 원시 유지 → 최종 10mm 단위 반올림)
         </h3>
         <span className="text-xs font-mono text-slate-500">
           l_bd = α₁·α₂·α₃·α₄·α₅·α₆ · l_b · (A_s,req / A_s,used) ≥ l_bd,min
@@ -46,7 +44,7 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
 
       <div className="space-y-4 text-sm">
         {/* ==================================================================
-            STEP 1. 기본정착길이 (l_b) 산정 (계산서 7.1절)
+            STEP 1. 기본정착길이 (l_b) 산정 (원시값 유지)
            ================================================================== */}
         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -56,8 +54,8 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
             <SemanticValue
               source="computed"
               symbol={isTension ? 'l_b,t' : 'l_b,c'}
-              value={result.lbActive}
-              unit="mm (10mm 단위 반올림)"
+              value={result.lbActiveRaw.toFixed(1)}
+              unit="mm"
               badge
             />
           </div>
@@ -84,7 +82,7 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
                 <span className="text-slate-600 font-sans font-medium">
                   ② 인장측{' '}
                   <span className="font-mono">
-                    l_b,t = (d_b · f_yd) / (4 · f_bd) = {result.kbFactor} · (d_b / η₁)
+                    l_b,t = (d_b · f_yd) / (4 · f_bd)
                   </span>
                 </span>
                 <span>
@@ -92,8 +90,7 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
                   <SemanticValue source="computed" symbol="f_yd" value={result.fyd} />) / (
                   <SemanticValue source="constant" value={4} /> ×{' '}
                   <SemanticValue source="computed" value={result.fbd.toFixed(3)} />) ={' '}
-                  <SemanticValue source="computed" value={result.lbtRaw} /> →{' '}
-                  <SemanticValue source="computed" value={result.lbt} unit="mm" />
+                  <SemanticValue source="computed" value={result.lbtRaw.toFixed(1)} unit="mm" />
                 </span>
               </div>
             ) : (
@@ -101,15 +98,14 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
                 <span className="text-slate-600 font-sans font-medium">
                   ② 압축측{' '}
                   <span className="font-mono">
-                    l_b,c = (d_b · f_yd) / (4 · f_bd) - 15d_b = {result.kbFactor} · (d_b / η₁) - 15d_b
+                    l_b,c = (d_b · f_yd) / (4 · f_bd) - 15d_b
                   </span>
                 </span>
                 <span>
-                  <SemanticValue source="computed" value={result.lbtRaw} /> -{' '}
+                  <SemanticValue source="computed" value={result.lbtRaw.toFixed(1)} /> -{' '}
                   <SemanticValue source="constant" value={15} /> ×{' '}
                   <SemanticValue source="input" symbol="d_b" value={state.db} /> ={' '}
-                  <SemanticValue source="computed" value={result.lbcRaw} /> →{' '}
-                  <SemanticValue source="computed" value={result.lbc} unit="mm" />
+                  <SemanticValue source="computed" value={result.lbcRaw.toFixed(1)} unit="mm" />
                 </span>
               </div>
             )}
@@ -117,7 +113,7 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
         </div>
 
         {/* ==================================================================
-            STEP 2. 철근영향계수 (α) 산정 (계산서 7.2.1 ~ 7.2.3절)
+            STEP 2. 철근영향계수 (α) 산정 (원시값 유지)
            ================================================================== */}
         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -128,13 +124,13 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
               <SemanticValue
                 source="computed"
                 symbol="정착 α"
-                value={result.alphaAnchorage.toFixed(1)}
+                value={result.alphaAnchorageRaw.toFixed(3)}
                 badge
               />
               <SemanticValue
                 source="computed"
                 symbol="이음 α_o"
-                value={result.alphaSplice.toFixed(1)}
+                value={result.alphaSpliceRaw.toFixed(3)}
                 badge
               />
             </div>
@@ -157,7 +153,7 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
               </span>
             </div>
 
-            {/* ② 세부 영향계수 α1, α2, α3~6 */}
+            {/* ② 세부 영향계수 α1, α2, α3~5 */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
               <span className="text-slate-600 font-sans font-medium">
                 ② 형상계수(<span className="font-mono">α₁</span>) · 피복두께계수(
@@ -176,7 +172,7 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
                 <SemanticValue
                   source="computed"
                   symbol="α₂"
-                  value={result.alpha2AnchorageDisplay.toFixed(1)}
+                  value={result.alpha2AnchorageRaw.toFixed(3)}
                 />{' '}
                 · <SemanticValue source="constant" symbol="α₃~₅" value="1.0" />
               </span>
@@ -188,9 +184,9 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
                 ③ 통합 계수 <span className="font-mono">α = α₁·α₂·α₃·α₄·α₅·α₆</span>
               </span>
               <span>
-                정착 <SemanticValue source="computed" symbol="α" value={result.alphaAnchorage.toFixed(1)} />{' '}
+                정착 <SemanticValue source="computed" symbol="α" value={result.alphaAnchorageRaw.toFixed(3)} />{' '}
                 (α₆=<SemanticValue source="constant" value="1.0" />) / 이음{' '}
-                <SemanticValue source="computed" symbol="α_o" value={result.alphaSplice.toFixed(1)} />{' '}
+                <SemanticValue source="computed" symbol="α_o" value={result.alphaSpliceRaw.toFixed(3)} />{' '}
                 (α₆,lo=<SemanticValue source="input" value={state.spliceAlpha6.toFixed(1)} />)
               </span>
             </div>
@@ -198,7 +194,7 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
         </div>
 
         {/* ==================================================================
-            STEP 3. 철근사용률 (A_s,req / A_s,used) 산정 (계산서 7.2.4 & 7.3.3절)
+            STEP 3. 철근사용률 (A_s,req / A_s,used) 산정
            ================================================================== */}
         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -233,7 +229,7 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
         </div>
 
         {/* ==================================================================
-            STEP 4. 최소정착길이 (l_bd,min) 산정 (계산서 7.2.5 & 7.3.4절)
+            STEP 4. 최소정착길이 (l_bd,min) 및 최소이음길이 (l_o,min) 산정 (원시값 유지)
            ================================================================== */}
         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -243,8 +239,8 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
             </div>
             <SemanticValue
               source="computed"
-              symbol="15d_b (10mm 반올림)"
-              value={result.lbdMin}
+              symbol="15d_b"
+              value={result.lbdMinRaw.toFixed(1)}
               unit="mm"
               badge
             />
@@ -261,9 +257,9 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
               <span>
                 Max({minAnchorageFactorLb},{' '}
                 <SemanticValue source="constant" value={15} />×
-                <SemanticValue source="input" value={state.db} />={rawFifteenDb},{' '}
-                <SemanticValue source="constant" value={100} />) →{' '}
-                <SemanticValue source="computed" value={result.lbdMin} unit="mm" />
+                <SemanticValue source="input" value={state.db} />={result.lbdMinRaw.toFixed(1)},{' '}
+                <SemanticValue source="constant" value={100} />) ={' '}
+                <SemanticValue source="computed" value={result.lbdMinRaw.toFixed(1)} unit="mm" />
               </span>
             </div>
 
@@ -275,22 +271,22 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
               <span>
                 Max({minSpliceFactorLb},{' '}
                 <SemanticValue source="constant" value={15} />×
-                <SemanticValue source="input" value={state.db} />={rawFifteenDb},{' '}
-                <SemanticValue source="constant" value={200} />) →{' '}
-                <SemanticValue source="computed" value={result.loMin} unit="mm" />
+                <SemanticValue source="input" value={state.db} />={result.loMinRaw.toFixed(1)},{' '}
+                <SemanticValue source="constant" value={200} />) ={' '}
+                <SemanticValue source="computed" value={result.loMinRaw.toFixed(1)} unit="mm" />
               </span>
             </div>
           </div>
         </div>
 
         {/* ==================================================================
-            STEP 5. 설계정착길이 (l_bd) 및 설계겹이음길이 (l_o) 결정 (계산서 7.2.6 & 7.3.4절)
+            STEP 5. 최종 설계정착길이 (l_bd) 및 설계겹이음길이 (l_o) 결정 (최종 10mm 단위 반올림)
            ================================================================== */}
         <div className="p-4 rounded-xl bg-blue-50/50 border-2 border-blue-200 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="font-bold text-slate-900">
               5. 설계정착길이 (<span className="font-mono text-[#2563EB]">l_bd</span>) 및 설계겹이음길이 (
-              <span className="font-mono text-[#2563EB]">l_o</span>) 결정
+              <span className="font-mono text-[#2563EB]">l_o</span>) 최종 결정 (10mm 단위 반올림)
             </div>
             <div className="flex items-center gap-2">
               <SemanticValue
@@ -316,16 +312,15 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
               <span className="text-slate-700 font-sans font-semibold">
                 ① 설계정착길이{' '}
                 <span className="font-mono">
-                  l_bd = α · l_b · (A_s,req/A_s,used) ≥ l_bd,min (15d_b)
+                  l_bd = α · l_b · (A_s,req/A_s,used) ≥ l_bd,min
                 </span>
               </span>
               <span>
-                계산{' '}
-                <SemanticValue source="computed" value={result.alphaAnchorage.toFixed(1)} /> ×{' '}
-                <SemanticValue source="computed" value={result.lbActive} /> ×{' '}
+                <SemanticValue source="computed" value={result.alphaAnchorageRaw.toFixed(3)} /> ×{' '}
+                <SemanticValue source="computed" value={result.lbActiveRaw.toFixed(1)} /> ×{' '}
                 <SemanticValue source="input" value={state.rebarUsageRatioAnchorage} /> ={' '}
-                <SemanticValue source="computed" value={result.lbdCalc} unit="mm" /> vs 최소{' '}
-                <SemanticValue source="computed" value={result.lbdMin} unit="mm" /> ⇒{' '}
+                <SemanticValue source="computed" value={result.lbdCalcRaw.toFixed(1)} unit="mm" /> vs 최소{' '}
+                <SemanticValue source="computed" value={result.lbdMinRaw.toFixed(1)} unit="mm" /> ⇒{' '}
                 <SemanticValue
                   source="computed"
                   value={result.lbdDesign}
@@ -340,16 +335,15 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
               <span className="text-slate-700 font-sans font-semibold">
                 ② 설계겹이음길이{' '}
                 <span className="font-mono">
-                  l_o = α_o · l_b · (A_s,req/A_s,used) ≥ l_o,min (15d_b)
+                  l_o = α_o · l_b · (A_s,req/A_s,used) ≥ l_o,min
                 </span>
               </span>
               <span>
-                계산{' '}
-                <SemanticValue source="computed" value={result.alphaSplice.toFixed(1)} /> ×{' '}
-                <SemanticValue source="computed" value={result.lbActive} /> ×{' '}
+                <SemanticValue source="computed" value={result.alphaSpliceRaw.toFixed(3)} /> ×{' '}
+                <SemanticValue source="computed" value={result.lbActiveRaw.toFixed(1)} /> ×{' '}
                 <SemanticValue source="input" value={state.rebarUsageRatioSplice} /> ={' '}
-                <SemanticValue source="computed" value={result.loCalc} unit="mm" /> vs 최소{' '}
-                <SemanticValue source="computed" value={result.loMin} unit="mm" /> ⇒{' '}
+                <SemanticValue source="computed" value={result.loCalcRaw.toFixed(1)} unit="mm" /> vs 최소{' '}
+                <SemanticValue source="computed" value={result.loMinRaw.toFixed(1)} unit="mm" /> ⇒{' '}
                 <SemanticValue
                   source="computed"
                   value={result.loDesign}

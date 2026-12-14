@@ -78,12 +78,13 @@ export interface RebarCalculationResult {
   fbd: number;   // 설계부착강도 (MPa)
   kbFactor: number; // 기본정착 계수 (25.48)
 
-  // 2. 기본정착길이 (10mm 단위 반올림)
+  // 2. 기본정착길이 (중간값 원시 유지, lbt/lbc는 참고용 10mm 반올림 병기)
   lbtRaw: number;
   lbcRaw: number;
-  lbt: number;   // 인장측 기본정착길이 (mm)
-  lbc: number;   // 압축측 기본정착길이 (mm)
-  lbActive: number; // 현재 선택된 구역(인장/압축)의 기본정착길이 (mm)
+  lbActiveRaw: number; // 현재 구역의 원시 기본정착길이 (mm)
+  lbt: number;   // 인장측 기본정착길이 (10mm 반올림 참고값, mm)
+  lbc: number;   // 압축측 기본정착길이 (10mm 반올림 참고값, mm)
+  lbActive: number; // 현재 선택된 구역(인장/압축)의 기본정착길이 (10mm 반올림 참고값, mm)
 
   // 3. 간격계수 (Cd)
   clearSpacingA: number; // 순간격 a (mm)
@@ -95,20 +96,26 @@ export interface RebarCalculationResult {
   alpha1Anchorage: number;      // 형상계수 (0.7 또는 1.0)
   alpha2AnchorageRaw: number;   // 피복두께계수 원시값
   alpha2AnchorageDisplay: number; // 피복두께계수 표기값 (소수 1자리)
-  alphaAnchorage: number;       // 통합 철근영향계수 αt 또는 αc (소수 1자리)
-  lbdCalc: number;              // 계산 정착길이 = round10(α * lb * 사용률)
-  lbdMin: number;               // 최소 정착길이 = round10(15 * db)
-  lbdDesign: number;            // 최종 적용 설계정착길이 = max(lbdCalc, lbdMin)
+  alphaAnchorageRaw: number;    // 통합 철근영향계수 원시값 (소수 3자리)
+  alphaAnchorage: number;       // 통합 철근영향계수 αt 또는 αc (소수 1자리 참고값)
+  lbdCalcRaw: number;           // 원시 계산 정착길이 = α_raw * lb_raw * 사용률 (mm)
+  lbdCalc: number;              // 계산 정착길이 (10mm 반올림 참고값)
+  lbdMinRaw: number;            // 원시 최소 정착길이 = 15 * db (mm)
+  lbdMin: number;               // 최소 정착길이 (10mm 반올림 참고값)
+  lbdDesign: number;            // 최종 적용 설계정착길이 = round10(max(lbdCalcRaw, lbdMinRaw))
   isLbdMinGoverning: boolean;   // 최소정착길이(15db) 지배 여부
 
   // 5. 겹침이음 영향계수 및 설계겹이음길이 (lo)
   alpha1Splice: number;
   alpha2SpliceRaw: number;
   alpha2SpliceDisplay: number;
-  alphaSplice: number;          // 통합 이음영향계수 αo,t 또는 αo,c (소수 1자리)
-  loCalc: number;               // 계산 이음길이 = round10(사용률 * αo * lb)
-  loMin: number;                // 최소 이음길이 = round10(15 * db)
-  loDesign: number;             // 최종 적용 설계겹이음길이
+  alphaSpliceRaw: number;       // 통합 이음영향계수 원시값 (소수 3자리)
+  alphaSplice: number;          // 통합 이음영향계수 αo,t 또는 αo,c (소수 1자리 참고값)
+  loCalcRaw: number;            // 원시 계산 이음길이 = αo_raw * lb_raw * 사용률 (mm)
+  loCalc: number;               // 계산 이음길이 (10mm 반올림 참고값)
+  loMinRaw: number;             // 원시 최소 이음길이 = 15 * db (mm)
+  loMin: number;                // 최소 이음길이 (10mm 반올림 참고값)
+  loDesign: number;             // 최종 적용 설계겹이음길이 = round10(max(loCalcRaw, loMinRaw))
   isLoMinGoverning: boolean;    // 최소이음길이(15db) 지배 여부
 }
 

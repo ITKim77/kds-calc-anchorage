@@ -58,13 +58,13 @@ export const ReferenceParityTable: React.FC<ReferenceParityTableProps> = ({
                   />
                 </td>
                 <td className="py-2.5 px-3 text-right font-mono">
-                  <SemanticValue source="computed" value={row.lbActive} unit="mm" />
+                  <SemanticValue source="computed" value={row.lbActiveRaw.toFixed(1)} unit="mm" />
                 </td>
                 <td className="py-2.5 px-3 text-right font-mono">
-                  <SemanticValue source="computed" value={row.lbdMin} unit="mm" />
+                  <SemanticValue source="computed" value={row.lbdMinRaw.toFixed(1)} unit="mm" />
                 </td>
                 <td className="py-2.5 px-3 text-right font-mono">
-                  <SemanticValue source="computed" value={row.alphaAnchorage.toFixed(1)} />
+                  <SemanticValue source="computed" value={row.alphaAnchorageRaw.toFixed(3)} />
                 </td>
                 <td className="py-2.5 px-3 text-right font-mono bg-blue-50/30">
                   <SemanticValue
@@ -75,7 +75,7 @@ export const ReferenceParityTable: React.FC<ReferenceParityTableProps> = ({
                   />
                 </td>
                 <td className="py-2.5 px-3 text-right font-mono">
-                  <SemanticValue source="computed" value={row.alphaSplice.toFixed(1)} />
+                  <SemanticValue source="computed" value={row.alphaSpliceRaw.toFixed(3)} />
                 </td>
                 <td className="py-2.5 px-3 text-right font-mono bg-blue-50/30">
                   <SemanticValue

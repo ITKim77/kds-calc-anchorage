@@ -97,7 +97,8 @@ describe('Reference Calculation PDF Parity Suite (Ch07 철근 정착 및 이음�
     const results = calculateAllStandardDiameters(state);
 
     expect(results.map((r) => r.alphaSplice)).toEqual([1.5, 1.5, 1.5, 1.5, 1.5, 1.5]);
-    expect(results.map((r) => r.loCalc)).toEqual([150, 180, 210, 240, 270, 320]);
+    // 중간값(lbcRaw) 원시 유지 후 최종 10mm 반올림: [143.1->140, 176.1->180, 209.1->210, 242.1->240, 275.2->280, 319.2->320]
+    expect(results.map((r) => r.loCalc)).toEqual([140, 180, 210, 240, 280, 320]);
     expect(results.map((r) => r.loMin)).toEqual([200, 240, 290, 330, 380, 440]);
     expect(results.map((r) => r.loDesign)).toEqual([200, 240, 290, 330, 380, 440]);
     expect(results.every((r) => r.isLoMinGoverning)).toBe(true);
