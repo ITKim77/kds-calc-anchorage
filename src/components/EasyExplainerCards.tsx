@@ -31,6 +31,30 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
     : roundTo(0.6 * result.lbcRaw, 1);
   const minSpliceFactorLb = roundTo(0.3 * state.spliceAlpha6 * result.lbActiveRaw, 1);
 
+  // α1, α2 적용/미적용 사유 한 줄 안내
+  const threeDb = 3 * state.db;
+  let alphaConditionNote = '';
+  if (!isTension) {
+    alphaConditionNote =
+      '※ 압축측은 갈고리 정착 효과가 인정되지 않아 형상·피복 계수 모두 1.0 적용 (KDS 24 14 21 4.5.4.1)';
+  } else if (isHook) {
+    if (unifiedCd > threeDb) {
+      alphaConditionNote = `※ C_d(${unifiedCd}mm) > 3d_b(${threeDb}mm) 만족 → 갈고리 할인(α₁ = 0.7) 적용`;
+    } else if (unifiedCd <= state.db) {
+      alphaConditionNote = `※ C_d(${unifiedCd}mm) ≤ d_b(${state.db}mm) 피복·간격 부족 → 갈고리(α₁) 및 피복(α₂) 할인 미적용 (모두 1.0)`;
+    } else {
+      alphaConditionNote = `※ C_d(${unifiedCd}mm) ≤ 3d_b(${threeDb}mm) → 갈고리 할인(α₁ = 0.7) 미적용 (α₁ = 1.0)`;
+    }
+  } else {
+    if (unifiedCd <= state.db) {
+      alphaConditionNote = `※ C_d(${unifiedCd}mm) ≤ d_b(${state.db}mm) 피복·간격 부족 → 피복 할인(α₂) 미적용 (상한 1.0)`;
+    } else if (unifiedCd >= threeDb) {
+      alphaConditionNote = `※ 직선 철근(α₁ = 1.0), C_d ≥ 3d_b → 피복 할인(α₂) 최대치(하한 0.7) 적용`;
+    } else {
+      alphaConditionNote = `※ 직선 철근(α₁ = 1.0), 피복두께계수 α₂ = ${result.alpha2AnchorageRaw.toFixed(3)} 적용`;
+    }
+  }
+
   return (
     <div className="bg-white border-2 border-slate-200 rounded-2xl shadow-sm p-6 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
@@ -154,28 +178,33 @@ export const EasyExplainerCards: React.FC<EasyExplainerCardsProps> = ({
             </div>
 
             {/* ② 세부 영향계수 α1, α2, α3~5 */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
-              <span className="text-slate-600 font-sans font-medium">
-                ② 형상계수(<span className="font-mono">α₁</span>) · 피복두께계수(
-                <span className="font-mono">
-                  α₂ = {isTension ? (isHook ? '1.45' : '1.15') + ' - 0.15·C_d/d_b' : '1.0'}
+            <div className="pb-1.5 border-b border-slate-100 space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-slate-600 font-sans font-medium">
+                  ② 형상계수(<span className="font-mono">α₁</span>) · 피복두께계수(
+                  <span className="font-mono">
+                    α₂ = {isTension ? (isHook ? '1.45' : '1.15') + ' - 0.15·C_d/d_b' : '1.0'}
+                  </span>
+                  ) · 기타(<span className="font-mono">α₃~₅</span>)
                 </span>
-                ) · 기타(<span className="font-mono">α₃~₅</span>)
-              </span>
-              <span>
-                <SemanticValue
-                  source="computed"
-                  symbol="α₁"
-                  value={result.alpha1Anchorage.toFixed(1)}
-                />{' '}
-                ·{' '}
-                <SemanticValue
-                  source="computed"
-                  symbol="α₂"
-                  value={result.alpha2AnchorageRaw.toFixed(3)}
-                />{' '}
-                · <SemanticValue source="constant" symbol="α₃~₅" value="1.0" />
-              </span>
+                <span>
+                  <SemanticValue
+                    source="computed"
+                    symbol="α₁"
+                    value={result.alpha1Anchorage.toFixed(1)}
+                  />{' '}
+                  ·{' '}
+                  <SemanticValue
+                    source="computed"
+                    symbol="α₂"
+                    value={result.alpha2AnchorageRaw.toFixed(3)}
+                  />{' '}
+                  · <SemanticValue source="constant" symbol="α₃~₅" value="1.0" />
+                </span>
+              </div>
+              <div className="text-[11px] font-sans text-slate-500">
+                {alphaConditionNote}
+              </div>
             </div>
 
             {/* ③ 통합 철근영향계수 α 및 α_o */}
